@@ -208,7 +208,59 @@ func Delete(u fyne.URI) error {
 	}
 
 	return wrepo.Delete(u)
+}
 
+func DeleteAll(u fyne.URI) error {
+	listable, err := CanList(u)
+	if err != nil {
+		return err
+	}
+
+	if !listable {
+		return Delete(u)
+	}
+
+	children, err := List(u)
+	if err != nil {
+		return err
+	}
+
+	if len(children) == 0 {
+		return Delete(u)
+	}
+
+	var folders []fyne.URI
+	var files []fyne.URI
+	for i := 0; i < len(children); i++ {
+		listable, _ := CanList(children[i])
+
+		if listable {
+			grandChildren, err := List(children[i])
+			if err != nil {
+				return err
+			}
+			folders = append(folders, children[i])
+			children = append(children, grandChildren...)
+		} else {
+			files = append(files, children[i])
+		}
+	}
+
+	for i := len(files) - 1; i >= 0; i-- {
+		err = Delete(files[i])
+		if err != nil {
+			return err
+		}
+	}
+
+	for i := len(folders) - 1; i >= 0; i-- {
+		err = Delete(folders[i])
+		if err != nil {
+			return err
+		}
+	}
+
+	return Delete(u)
 }
 
 // Reader returns URIReadCloser set up to read from the resource that the
