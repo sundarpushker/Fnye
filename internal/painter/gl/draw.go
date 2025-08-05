@@ -29,11 +29,7 @@ func (p *painter) defineVertexArray(prog Program, name string, size, stride, off
 }
 
 func (p *painter) drawCircle(circle *canvas.Circle, pos fyne.Position, frame fyne.Size) {
-	size := circle.Size()
-	radius := size.Width / 2
-	if size.Height < size.Width {
-		radius = size.Height / 2
-	}
+	radius := getMaximumRadius(circle.Size())
 	program := p.roundRectangleProgram
 
 	// Vertex: BEG
@@ -170,6 +166,9 @@ func (p *painter) drawOblong(obj fyne.CanvasObject, fill, stroke color.Color, st
 	}
 
 	roundedCorners := radius != 0
+	if radius == fyne.RadiusMaximum {
+		radius = getMaximumRadius(obj.Size())
+	}
 	var program Program
 	if roundedCorners {
 		program = p.roundRectangleProgram
@@ -484,6 +483,10 @@ func roundToPixelCoords(size fyne.Size, pos fyne.Position, pixScale float32) (fy
 	size.Height = end.Y - pos.Y
 
 	return size, pos
+}
+
+func getMaximumRadius(size fyne.Size) float32 {
+	return fyne.Min(size.Height, size.Width) / 2
 }
 
 // Returns FragmentColor(red,green,blue,alpha) from fyne.Color
