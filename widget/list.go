@@ -618,7 +618,7 @@ type listLayout struct {
 	separators []fyne.CanvasObject
 	children   []fyne.CanvasObject
 
-	itemPool          async.Pool[fyne.CanvasObject]
+	itemPool          async.ObjectPool[*listItem]
 	visible           []listItemAndID
 	wasVisible        []listItemAndID
 	visibleRowHeights []float32
@@ -640,14 +640,12 @@ func (l *listLayout) MinSize([]fyne.CanvasObject) fyne.Size {
 
 func (l *listLayout) getItem() *listItem {
 	item := l.itemPool.Get()
-	if item == nil {
-		if f := l.list.CreateItem; f != nil {
-			item2 := createItemAndApplyThemeScope(f, l.list)
-
-			item = newListItem(item2, nil)
-		}
+	if item == nil && l.list.CreateItem != nil {
+		withScope := createItemAndApplyThemeScope(l.list.CreateItem, l.list)
+		return newListItem(withScope, nil)
 	}
-	return item.(*listItem)
+
+	return item
 }
 
 func (l *listLayout) offsetUpdated(pos fyne.Position) {
@@ -766,8 +764,7 @@ func (l *listLayout) updateList(newOnly bool) {
 		}
 
 		// a full refresh may change theme, we should drain the pool of unused items instead of refreshing them.
-		for l.itemPool.Get() != nil {
-		}
+		l.itemPool.Clear()
 	}
 
 	// we don't need wasVisible now until next call to update
